@@ -404,14 +404,6 @@ var sdkRoutes = []sdkRoute{
 	{method: "PUT", path: "/api/v1/apps/{uuid}/vars", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
 		return c.Vars.Update(ctx, "p1", nil)
 	}},
-	{method: "POST", path: "/api/v1/auth/refresh_token", params: []string{}, call: func(ctx context.Context, c *Client) error {
-		_, err := c.Auth.RefreshToken(ctx, "p1")
-		return err
-	}},
-	{method: "POST", path: "/api/v1/auth/sign_in", params: []string{}, call: func(ctx context.Context, c *Client) error {
-		_, err := c.Auth.SignIn(ctx, "p1", "p2")
-		return err
-	}},
 	{method: "GET", path: "/api/v1/buckets", params: []string{}, call: func(ctx context.Context, c *Client) error {
 		_, err := c.Buckets.List(ctx)
 		return err
@@ -829,8 +821,8 @@ func specRouteKeys(t *testing.T) map[string]bool {
 
 func TestRouteTableMatchesSpec(t *testing.T) {
 	spec := specRouteKeys(t)
-	if len(spec) != 206 {
-		t.Errorf("spec has %d operations, want 206", len(spec))
+	if len(spec) != 204 {
+		t.Errorf("spec has %d operations, want 204", len(spec))
 	}
 	seen := map[string]bool{}
 	for _, r := range sdkRoutes {

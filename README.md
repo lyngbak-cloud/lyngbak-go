@@ -5,7 +5,7 @@ The official Go SDK for the [Miget](https://miget.com) PaaS REST API.
 > Status: Synced to the current Miget API and verified against the live API with contract tests.
 
 - Zero third-party dependencies (standard library only)
-- Covers all 206 documented API operations
+- Covers all 204 documented API operations
 - Context-aware: every method takes a `context.Context`
 - Typed errors with `errors.As` support
 - Server-Sent Events streaming for live deployment logs
@@ -20,10 +20,7 @@ Requires Go 1.22 or newer.
 
 ## Authentication
 
-The client authenticates with a bearer token, sent as `Authorization: Bearer <token>`. Two kinds of tokens are accepted:
-
-- API tokens (`miget_live_...`) created in the Miget dashboard
-- Short-lived JWTs obtained from `client.Auth.SignIn`
+The client authenticates with an API token (`miget_live_...`) created in the Miget dashboard, sent as `Authorization: Bearer <token>`.
 
 ```go
 import "github.com/lyngbak-cloud/lyngbak-go"
@@ -48,14 +45,6 @@ client := lyngbak.New(token,
     lyngbak.WithHTTPClient(httpClient),           // custom *http.Client
     lyngbak.WithUserAgent("my-tool/1.0"),         // custom User-Agent
 )
-```
-
-Email/password sign-in (returns JWTs):
-
-```go
-tokens, err := client.Auth.SignIn(ctx, "user@example.com", "password")
-// tokens.AccessToken (30 min), tokens.RefreshToken (7 days)
-fresh, err := client.Auth.RefreshToken(ctx, tokens.RefreshToken)
 ```
 
 ## Workspaces
@@ -245,7 +234,6 @@ are `*string`, so `lyngbak.Ptr("")` sends an empty string.
 | `client.Vars` | `List`, `Create`, `Update`, `Delete`, `SetProjectVariablesEnabled` |
 | `client.Cronjobs` | `List`, `Create`, `Get`, `Update`, `Delete`, `StreamLogs` |
 | `client.Ports` | `List`, `Create`, `Get`, `Delete`, `ExposePublicly`, `MakePrivate` |
-| `client.Auth` | `SignIn`, `RefreshToken` |
 | `client.Users` | `Me` |
 | `client.SSHKeys` | `List`, `Create`, `Get`, `Delete` |
 | `client.Credits` | `Get` |
@@ -263,7 +251,7 @@ are `*string`, so `lyngbak.Ptr("")` sends an empty string.
 | `client.VPCs` | `List`, `Create`, `Get`, `Update`, `Delete`, `ListSubnets`, `CreateSubnet`, `GetSubnet`, `DeleteSubnet`, `ListAttachments`, `CreateAttachment`, `GetAttachment`, `DeleteAttachment` |
 | `client.VPN` | `ListGateways`, `CreateGateway`, `GetGateway`, `DeleteGateway`, `ListUsers`, `CreateUser`, `GetUser`, `DeleteUser`, `GetUserConfig`, `ListPeerRoutes`, `CreatePeerRoute`, `GetPeerRoute`, `DeletePeerRoute`, `ApplyPeerRoutes`, `ListSiteConnections`, `CreateSiteConnection`, `GetSiteConnection`, `DeleteSiteConnection` |
 
-`routes_test.go` checks that all 206 routes in `openapi/openapi.json` are
+`routes_test.go` checks that all 204 routes in `openapi/openapi.json` are
 implemented and that each SDK method calls the exact HTTP method and path.
 
 ## Live tests

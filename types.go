@@ -337,19 +337,6 @@ type Deployment struct {
 	CommitMessage *string   `json:"commit_message"`
 }
 
-// AuthTokens is the result of signing in.
-// Schema: Api_V1_Entities_AuthTokens.
-type AuthTokens struct {
-	AccessToken  string `json:"access_token"`  // JWT access token (30 min expiry)
-	RefreshToken string `json:"refresh_token"` // JWT refresh token (7 days expiry)
-}
-
-// AccessToken is the result of refreshing an access token.
-// Schema: Api_V1_Entities_AccessToken.
-type AccessToken struct {
-	AccessToken string `json:"access_token"`
-}
-
 // Bucket is an S3-compatible object storage bucket.
 // Schema: Api_V1_Entities_Bucket.
 type Bucket struct {

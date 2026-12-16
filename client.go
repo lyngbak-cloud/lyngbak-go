@@ -22,7 +22,7 @@ import (
 )
 
 // Version is the version of the lyngbak-go SDK.
-const Version = "0.2.0"
+const Version = "0.4.0"
 
 // EnvAPIToken is the environment variable read by NewFromEnv.
 const EnvAPIToken = "MIGET_API_TOKEN"
@@ -62,7 +62,6 @@ type Client struct {
 	Vars                *VarsService                // tag: App Environment Variables
 	Cronjobs            *CronjobsService            // tag: App Cron Jobs
 	Ports               *PortsService               // tag: App Ports
-	Auth                *AuthService                // tag: Authentication
 	Users               *UsersService               // tag: Users
 	SSHKeys             *SSHKeysService             // tag: Users - SSH Keys
 	Credits             *CreditsService             // tag: Users - Credits
@@ -116,8 +115,8 @@ func WithUserAgent(userAgent string) Option {
 }
 
 // New returns a Client authenticating with the given token. The token is a
-// Miget API token (miget_live_...) or a short-lived JWT obtained from
-// Auth.SignIn, and is sent as "Authorization: Bearer <token>".
+// Miget API token (miget_live_...), and is sent as
+// "Authorization: Bearer <token>".
 func New(token string, opts ...Option) *Client {
 	c := &Client{
 		httpClient: &http.Client{},
@@ -142,7 +141,6 @@ func New(token string, opts ...Option) *Client {
 	c.Vars = &VarsService{client: c}
 	c.Cronjobs = &CronjobsService{client: c}
 	c.Ports = &PortsService{client: c}
-	c.Auth = &AuthService{client: c}
 	c.Users = &UsersService{client: c}
 	c.SSHKeys = &SSHKeysService{client: c}
 	c.Credits = &CreditsService{client: c}

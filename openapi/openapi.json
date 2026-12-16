@@ -56,10 +56,6 @@
             "description": "Operations about Webhooks"
         },
         {
-            "name": "Authentication",
-            "description": "User authentication and token management"
-        },
-        {
             "name": "Apps",
             "description": "Application lifecycle management"
         },
@@ -4173,81 +4169,6 @@
                     "App Deployments"
                 ],
                 "operationId": "rollbackAppDeployment"
-            }
-        },
-        "/api/v1/auth/sign_in": {
-            "post": {
-                "summary": "Authenticate user",
-                "description": "Authenticates a user with email and password. Returns JWT access token (30 min expiry) and refresh token (7 days expiry).",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/signIn"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "security": [],
-                "responses": {
-                    "201": {
-                        "description": "Authenticate user",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Api_V1_Entities_AuthTokens"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid credentials"
-                    }
-                },
-                "tags": [
-                    "Authentication"
-                ],
-                "operationId": "signIn"
-            }
-        },
-        "/api/v1/auth/refresh_token": {
-            "post": {
-                "summary": "Refresh access token",
-                "description": "Exchanges a valid refresh token for a new access token. Use this when your access token has expired.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/refreshToken"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "security": [],
-                "responses": {
-                    "201": {
-                        "description": "Refresh access token",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Api_V1_Entities_AccessToken"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid or expired refresh token"
-                    },
-                    "404": {
-                        "description": "User not found"
-                    }
-                },
-                "tags": [
-                    "Authentication"
-                ],
-                "operationId": "refreshToken"
             }
         },
         "/api/v1/buckets": {
@@ -14288,68 +14209,6 @@
                     "logs_stored_at"
                 ],
                 "description": "Api_V1_Entities_Deployment model"
-            },
-            "signIn": {
-                "type": "object",
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "description": "User's email address"
-                    },
-                    "password": {
-                        "type": "string",
-                        "description": "User's password"
-                    }
-                },
-                "required": [
-                    "email",
-                    "password"
-                ],
-                "description": "Authenticate user"
-            },
-            "Api_V1_Entities_AuthTokens": {
-                "type": "object",
-                "properties": {
-                    "access_token": {
-                        "type": "string",
-                        "description": "JWT access token (30 min expiry)"
-                    },
-                    "refresh_token": {
-                        "type": "string",
-                        "description": "JWT refresh token (7 days expiry)"
-                    }
-                },
-                "required": [
-                    "access_token",
-                    "refresh_token"
-                ],
-                "description": "Api_V1_Entities_AuthTokens model"
-            },
-            "refreshToken": {
-                "type": "object",
-                "properties": {
-                    "refresh_token": {
-                        "type": "string",
-                        "description": "Valid refresh token obtained from sign in"
-                    }
-                },
-                "required": [
-                    "refresh_token"
-                ],
-                "description": "Refresh access token"
-            },
-            "Api_V1_Entities_AccessToken": {
-                "type": "object",
-                "properties": {
-                    "access_token": {
-                        "type": "string",
-                        "description": "New JWT access token"
-                    }
-                },
-                "required": [
-                    "access_token"
-                ],
-                "description": "Api_V1_Entities_AccessToken model"
             },
             "Api_V1_Entities_Bucket": {
                 "type": "object",

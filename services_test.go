@@ -314,28 +314,6 @@ func TestPortsExposePublicly(t *testing.T) {
 	}
 }
 
-func TestAuthSignIn(t *testing.T) {
-	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/auth/sign_in" {
-			t.Errorf("path = %s", r.URL.Path)
-		}
-		var body map[string]string
-		json.NewDecoder(r.Body).Decode(&body)
-		if body["email"] != "a@b.c" || body["password"] != "pw" {
-			t.Errorf("unexpected body: %v", body)
-		}
-		w.WriteHeader(http.StatusCreated)
-		fmt.Fprint(w, `{"access_token":"jwt-a","refresh_token":"jwt-r"}`)
-	})
-	tokens, err := client.Auth.SignIn(context.Background(), "a@b.c", "pw")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if tokens.AccessToken != "jwt-a" || tokens.RefreshToken != "jwt-r" {
-		t.Errorf("unexpected tokens: %+v", tokens)
-	}
-}
-
 func TestUsersMe(t *testing.T) {
 	client := newTestClient(t, route(t, http.MethodGet, "/api/v1/users/me", 200,
 		`{"uuid":"u-1","email":"a@b.c","name":"Ada"}`))
