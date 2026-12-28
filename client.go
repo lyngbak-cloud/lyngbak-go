@@ -76,6 +76,8 @@ type Client struct {
 	PreviewEnvironments *PreviewEnvironmentsService
 	Stacks              *StacksService
 	Webhooks            *WebhooksService
+	LogReceivers        *LogReceiversService
+	LogRouting          *LogRoutingService
 	VPCs                *VPCsService
 	VPN                 *VPNService
 }
@@ -154,6 +156,8 @@ func New(token string, opts ...Option) *Client {
 	c.StaticSites = &StaticSitesService{client: c}
 	c.Stacks = &StacksService{client: c}
 	c.Webhooks = &WebhooksService{client: c}
+	c.LogReceivers = &LogReceiversService{client: c}
+	c.LogRouting = &LogRoutingService{client: c}
 	c.VPCs = &VPCsService{client: c}
 	c.VPN = &VPNService{client: c}
 	c.PreviewEnvironments = &PreviewEnvironmentsService{client: c}

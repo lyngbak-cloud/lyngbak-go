@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 )
 
@@ -23,7 +24,8 @@ type APIError struct {
 	// Message is the value of the "error" (or "message") field, if present.
 	Message string
 	// Errors is the list of messages from the "errors" field, if present.
-	Errors []string
+	Errors  []string
+	Details map[string][]string
 	// Body is the raw response body.
 	Body []byte
 }
@@ -50,6 +52,17 @@ func (e *APIError) Error() string {
 			detail = http.StatusText(e.StatusCode)
 		}
 	}
+	if len(e.Details) > 0 {
+		fields := make([]string, 0, len(e.Details))
+		for field := range e.Details {
+			fields = append(fields, field)
+		}
+		sort.Strings(fields)
+		for i, field := range fields {
+			fields[i] = field + " " + strings.Join(e.Details[field], ", ")
+		}
+		detail += " (" + strings.Join(fields, "; ") + ")"
+	}
 	return fmt.Sprintf("lyngbak: API error %d: %s", e.StatusCode, detail)
 }
 
@@ -61,11 +74,16 @@ func newAPIError(statusCode int, body []byte) *APIError {
 		Error   string          `json:"error"`
 		Message string          `json:"message"`
 		Errors  json.RawMessage `json:"errors"`
+		Details json.RawMessage `json:"details"`
 	}
 	if err := json.Unmarshal(body, &payload); err == nil {
 		e.Message = payload.Error
 		if e.Message == "" {
 			e.Message = payload.Message
+		}
+		var details map[string][]string
+		if err := json.Unmarshal(payload.Details, &details); err == nil {
+			e.Details = details
 		}
 		if len(payload.Errors) > 0 {
 			var list []string

@@ -5,7 +5,7 @@ The official Go SDK for the [Miget](https://miget.com) PaaS REST API.
 > Status: Synced to the current Miget API and verified against the live API with contract tests.
 
 - Zero third-party dependencies (standard library only)
-- Covers all 204 documented API operations
+- Covers all 215 API operations in `openapi/openapi.json`
 - Context-aware: every method takes a `context.Context`
 - Typed errors with `errors.As` support
 - Server-Sent Events streaming for live deployment logs
@@ -201,6 +201,48 @@ err := client.Deployments.StreamLogs(ctx, appUUID, deploymentID, func(line strin
 Note: a custom `http.Client` with a `Timeout` set will also cut off
 long-lived streams; prefer context deadlines.
 
+## Runtime logs
+
+```go
+logs, err := client.Apps.Logs(ctx, appUUID, &lyngbak.RuntimeLogsOptions{Limit: 200})
+if err != nil {
+    return err
+}
+if logs.LogStorage == "off" {
+    fmt.Println("logs are not stored")
+}
+for _, line := range logs.Entries {
+    fmt.Println(line.At, line.Level, line.Message)
+}
+```
+
+`client.Services.Logs` and `client.Addons.Logs` read database logs the same way.
+
+## Log receivers
+
+A receiver gets a copy of the workspace's logs. Credentials are write-only:
+a returned receiver only names the fields that are set.
+
+```go
+receiver, err := client.LogReceivers.Create(ctx, &lyngbak.CreateLogReceiverRequest{
+    Name:     "search",
+    Endpoint: "https://search.example.com:9200",
+    Settings: &lyngbak.LogReceiverSettingsRequest{Index: lyngbak.Ptr("logs-{app}")},
+    Credentials: &lyngbak.LogReceiverCredentialsRequest{
+        Type:     "basic",
+        Username: "writer",
+        Password: os.Getenv("SEARCH_PASSWORD"),
+    },
+})
+
+_, err = client.LogRouting.Update(ctx, &lyngbak.UpdateLogRoutingRequest{
+    Cells: []lyngbak.LogRoutingSetting{
+        {Level: "app", UUID: appUUID, Column: receiver.UUID, Value: "off"},
+        {Level: "app", UUID: appUUID, Column: lyngbak.LogStorageColumn, Value: "inherit"},
+    },
+})
+```
+
 ## Optional fields
 
 Optional boolean and numeric request fields are pointers so that `false`/`0`
@@ -221,14 +263,14 @@ are `*string`, so `lyngbak.Ptr("")` sends an empty string.
 
 | Service | Methods |
 |---|---|
-| `client.Apps` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `UpdateSecurity`, `Clone`, `Deploy`, `UpdateDeployment`, `Activity`, `UpdateScalingProfile`, `UpdateHealthChecks`, `SetProjectSecretFilesEnabled` |
+| `client.Apps` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `UpdateSecurity`, `Clone`, `Deploy`, `UpdateDeployment`, `Activity`, `UpdateScalingProfile`, `UpdateHealthChecks`, `SetProjectSecretFilesEnabled`, `Logs` |
 | `client.Projects` | `List`, `Create`, `Get`, `Update`, `Delete`, `ListApps`, `AssignResource`, `UnassignResource`, `CreateRestriction`, `DeleteRestriction` |
 | `client.ProjectVars` | `List`, `Create`, `Update`, `Delete` |
 | `client.Resources` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateLabels` |
-| `client.Services` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `MountApp`, `UnmountApp`, `RotatePassword`, `Backups`, `RestoreBackup`, `ResetDatabase`, `CreateReplica`, `PromoteReplica`, `PromoteExternalReplica` |
+| `client.Services` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `MountApp`, `UnmountApp`, `RotatePassword`, `Backups`, `RestoreBackup`, `ResetDatabase`, `CreateReplica`, `PromoteReplica`, `PromoteExternalReplica`, `Logs` |
 | `client.Buckets` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdatePolicy`, `DeletePolicy`, `UpdateACL`, `DeleteACL` |
 | `client.BucketObjects` | `List`, `GenerateUploadURL`, `GenerateDownloadURL`, `CreateFolder`, `Delete`, `Rename` |
-| `client.Addons` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `RotatePassword`, `Backups`, `RestoreBackup`, `ResetDatabase`, `CreateReplica`, `PromoteReplica`, `PromoteExternalReplica` |
+| `client.Addons` | `List`, `Create`, `Get`, `Update`, `Delete`, `UpdateState`, `RotatePassword`, `Backups`, `RestoreBackup`, `ResetDatabase`, `CreateReplica`, `PromoteReplica`, `PromoteExternalReplica`, `Logs` |
 | `client.Deployments` | `List`, `Get`, `Logs`, `StreamLogs`, `Cancel`, `Rollback` |
 | `client.Domains` | `List`, `Create`, `Get`, `Update`, `Delete`, `Verify` |
 | `client.Vars` | `List`, `Create`, `Update`, `Delete`, `SetProjectVariablesEnabled` |
@@ -248,10 +290,12 @@ are `*string`, so `lyngbak.Ptr("")` sends an empty string.
 | `client.PreviewEnvironments` | `GetConfig`, `UpdateConfig`, `List`, `Get`, `Delete`, `Redeploy` |
 | `client.Stacks` | `List`, `Create`, `Analyze`, `Get`, `Update`, `Delete`, `Deploy`, `UpdateDeployment`, `ListDeployments`, `GetDeployment` |
 | `client.Webhooks` | `List`, `Create`, `Get`, `Update`, `Delete`, `Test`, `ListDeliveries`, `RetryDelivery` |
+| `client.LogReceivers` | `List`, `Create`, `Get`, `Update`, `Delete`, `Test` |
+| `client.LogRouting` | `Get`, `Update` |
 | `client.VPCs` | `List`, `Create`, `Get`, `Update`, `Delete`, `ListSubnets`, `CreateSubnet`, `GetSubnet`, `DeleteSubnet`, `ListAttachments`, `CreateAttachment`, `GetAttachment`, `DeleteAttachment` |
 | `client.VPN` | `ListGateways`, `CreateGateway`, `GetGateway`, `DeleteGateway`, `ListUsers`, `CreateUser`, `GetUser`, `DeleteUser`, `GetUserConfig`, `ListPeerRoutes`, `CreatePeerRoute`, `GetPeerRoute`, `DeletePeerRoute`, `ApplyPeerRoutes`, `ListSiteConnections`, `CreateSiteConnection`, `GetSiteConnection`, `DeleteSiteConnection` |
 
-`routes_test.go` checks that all 204 routes in `openapi/openapi.json` are
+`routes_test.go` checks that all 215 routes in `openapi/openapi.json` are
 implemented and that each SDK method calls the exact HTTP method and path.
 
 ## Live tests

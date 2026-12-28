@@ -793,6 +793,49 @@ var sdkRoutes = []sdkRoute{
 	{method: "DELETE", path: "/api/v1/vpcs/{uuid}/site_connections/{connection_uuid}", params: []string{"p1", "p2"}, call: func(ctx context.Context, c *Client) error {
 		return c.VPN.DeleteSiteConnection(ctx, "p1", "p2")
 	}},
+	{method: "GET", path: "/api/v1/log_receivers", params: []string{}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.List(ctx)
+		return err
+	}},
+	{method: "POST", path: "/api/v1/log_receivers", params: []string{}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.Create(ctx, nil)
+		return err
+	}},
+	{method: "GET", path: "/api/v1/log_receivers/{uuid}", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.Get(ctx, "p1")
+		return err
+	}},
+	{method: "PATCH", path: "/api/v1/log_receivers/{uuid}", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.Update(ctx, "p1", nil)
+		return err
+	}},
+	{method: "DELETE", path: "/api/v1/log_receivers/{uuid}", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		return c.LogReceivers.Delete(ctx, "p1")
+	}},
+	{method: "POST", path: "/api/v1/log_receivers/{uuid}/test", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.Test(ctx, "p1")
+		return err
+	}},
+	{method: "GET", path: "/api/v1/log_routing", params: []string{}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogRouting.Get(ctx, nil)
+		return err
+	}},
+	{method: "PUT", path: "/api/v1/log_routing", params: []string{}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogRouting.Update(ctx, nil)
+		return err
+	}},
+	{method: "GET", path: "/api/v1/apps/{uuid}/logs", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.Apps.Logs(ctx, "p1", nil)
+		return err
+	}},
+	{method: "GET", path: "/api/v1/apps/{uuid}/addons/{id}/logs", params: []string{"p1", "p2"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.Addons.Logs(ctx, "p1", "p2", nil)
+		return err
+	}},
+	{method: "GET", path: "/api/v1/services/{id}/logs", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.Services.Logs(ctx, "p1", nil)
+		return err
+	}},
 }
 
 func specRouteKeys(t *testing.T) map[string]bool {
@@ -821,8 +864,8 @@ func specRouteKeys(t *testing.T) map[string]bool {
 
 func TestRouteTableMatchesSpec(t *testing.T) {
 	spec := specRouteKeys(t)
-	if len(spec) != 204 {
-		t.Errorf("spec has %d operations, want 204", len(spec))
+	if len(spec) != 215 {
+		t.Errorf("spec has %d operations, want 215", len(spec))
 	}
 	seen := map[string]bool{}
 	for _, r := range sdkRoutes {

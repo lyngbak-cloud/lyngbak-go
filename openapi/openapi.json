@@ -146,6 +146,10 @@
         {
             "name": "Users - Credits",
             "description": "Referral credit balance and history"
+        },
+        {
+            "name": "Log Receivers",
+            "description": "Sending logs to a system of your own, and what is stored by Lyngbak and sent where"
         }
     ],
     "paths": {
@@ -11617,6 +11621,702 @@
                 ],
                 "operationId": "retryWebhookDelivery"
             }
+        },
+        "/api/v1/log_receivers": {
+            "get": {
+                "summary": "List log receivers",
+                "description": "Returns the systems this workspace sends its logs to. Credentials are never returned, only which fields are set. Needs workspace:integrations, which a workspace API token and an MCP connection cannot hold, so it takes a personal token or a sign-in. A role or token limited to some projects gets the uuid and name of each receiver and nothing else.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List log receivers",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Api_V1_Entities_LogReceiver"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "listLogReceivers"
+            },
+            "post": {
+                "summary": "Create a log receiver",
+                "description": "Adds a system to send logs to, besides or instead of Lyngbak log storage. It starts on for the whole workspace unless default_on is false; PUT /log_routing then turns it on or off for a project, application, service or database. Workloads on the free tier are never sent. The workspace needs a paid application, service or resource, and can hold at most 10 receivers. Needs workspace:integrations, which a workspace API token and an MCP connection cannot hold, so it takes a personal token or a sign-in. A role or token limited to some projects gets 403.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/createLogReceiver"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Create a log receiver",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogReceiver"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "createLogReceiver"
+            }
+        },
+        "/api/v1/log_receivers/{uuid}": {
+            "get": {
+                "summary": "Get a log receiver",
+                "description": "Returns one log receiver. Credentials are never returned, only which fields are set. A role or token limited to some projects gets its uuid and name and nothing else.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Log receiver UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get a log receiver",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogReceiver"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Log receiver not found"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "getLogReceiver"
+            },
+            "patch": {
+                "summary": "Update a log receiver",
+                "description": "Changes the fields you send, settings included, and keeps the rest; credentials are replaced as a whole. A receiver that has credentials needs all of them again in the same request when the change affects where the lines go: the scheme, host or port of endpoint, target_app_uuid, target_port, target_scheme, ca_certificate or tls_server_name. Without them it answers 422, names the missing fields under details.credentials and changes nothing. A new path, name, index or other setting keeps them. When you change only the credentials, send the endpoint or target too to be safe: otherwise they are stored for the address the receiver has at that moment, which another request may have just changed. Pausing with enabled false keeps where the receiver is turned on, and lines written during the pause are not sent later. Saving a change also makes it try the lines still waiting for it again. A role or token limited to some projects gets 403.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Log receiver UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/updateLogReceiver"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Update a log receiver",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogReceiver"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Log receiver not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "updateLogReceiver"
+            },
+            "delete": {
+                "summary": "Delete a log receiver",
+                "description": "Stops sending to the receiver and deletes its settings, its credentials and the lines still waiting for it. A role or token limited to some projects gets 403.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Log receiver UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Delete a log receiver"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Log receiver not found"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "deleteLogReceiver"
+            }
+        },
+        "/api/v1/log_receivers/{uuid}/test": {
+            "post": {
+                "summary": "Send a test event",
+                "description": "Sends one event, whose message is Lyngbak test event, the way real logs go: from each region the receiver is on in, with its stored credentials. Answers 202 with those regions once the test is on its way, and not whether the event arrived; look for it in the receiver. A change saved a few seconds before may not be used yet. Answers 422 with the reason when there is nothing to test: the receiver is paused, on for nothing that can be sent, or its target runs nowhere. Answers 429 above 10 test events a minute in the workspace. A role or token limited to some projects gets 403.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Log receiver UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Send a test event",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogReceiverTest"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Log receiver not found"
+                    },
+                    "422": {
+                        "description": "Nothing to test"
+                    },
+                    "429": {
+                        "description": "Too many tests"
+                    },
+                    "503": {
+                        "description": "The test event could not be sent"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "testLogReceiver"
+            }
+        },
+        "/api/v1/log_routing": {
+            "get": {
+                "summary": "Get where logs are stored and sent",
+                "description": "One row for the workspace, each project, and each application and service with logs, and one cell in it for Lyngbak log storage (log_storage) and for each log receiver (its uuid). A cell's set is the setting of that row (on, off or inherit) and result is what it comes down to, with from naming the level that decided: the closest setting wins, first the application or service, then its project, then the workspace. A database of an application has a row, right below it, only when it has a setting of its own or comes down to something else. Its storage follows the application, so set is null there. A workload on the free tier is always stored and never sent, whatever is set: its cells have the reason free. Lyngbak turns such a workload off for every receiver, and that stays after an upgrade until it is changed: such a cell has automatic true, and once the workload is paid the reason automatic. Needs workspace:integrations, which a workspace API token and an MCP connection cannot hold. A role or token limited to some projects gets the rows of those projects, and receivers by uuid and name only. Without that permission, log_storage on GET /apps/{uuid} and GET /services/{id} says whether the logs are stored.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "project_uuid",
+                        "description": "Only the workspace row and the rows of this project",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "receiver_uuid",
+                        "description": "Only the cells for log storage and for this log receiver",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "description": "Page number, from 1",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "description": "Number of rows per page, at most 500",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "minimum": 1,
+                            "maximum": 500,
+                            "default": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get where logs are stored and sent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogRouting"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Project or log receiver not found"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "getLogRouting"
+            },
+            "put": {
+                "summary": "Change where logs are stored and sent",
+                "description": "Changes the cells you send and leaves the others, at most 500 in one request. All or nothing: when one is refused, none is written and the 422 names each refused cell with its reason. on and off set the cell, inherit clears it so that the level above decides; the workspace itself takes only on or off. Turning log storage off, or a receiver on, needs something paid there. A workload on the free tier is always stored and never sent, so its cells cannot be turned on or its storage off. With storage off, new lines are not kept by Lyngbak and cannot be read back later; lines stored before stay until their retention ends. Build logs are always stored. Turning off the last on of a receiver in a region also deletes the lines still waiting for it there. A row that GET /log_routing cannot show, such as a static site or shared storage, is refused. Writing off over an off that Lyngbak set (automatic true) makes it your own setting, except while the workload is on the free tier. Answers the cells that changed. Needs workspace:integrations, which a workspace API token and an MCP connection cannot hold. A role or token limited to some projects changes the cells of those projects and what runs in them, not of the workspace (403).",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/updateLogRouting"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Change where logs are stored and sent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogRoutingChange"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Too many cells, or a cell was refused"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "updateLogRouting"
+            }
+        },
+        "/api/v1/apps/{uuid}/logs": {
+            "get": {
+                "summary": "Get an application's runtime logs",
+                "description": "The 24 hours of logs ending at `before` (default now), oldest first, up to `limit` lines. `level` is guessed from the line's text, not reported by the app. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Application UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "description": "Number of lines, at most 500",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "minimum": 1,
+                            "maximum": 500,
+                            "default": 100
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "before",
+                        "description": "ISO 8601 timestamp; the 24-hour window ends here (default: now)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get an application's runtime logs",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Api_V1_Entities_LogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid limit or before"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "App not found"
+                    }
+                },
+                "tags": [
+                    "Apps"
+                ],
+                "operationId": "getAppLogs"
+            }
+        },
+        "/api/v1/apps/{uuid}/addons/{id}/logs": {
+            "get": {
+                "summary": "Get an add-on's logs, such as a database's",
+                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the add-on, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a storage volume writes none, and a cron job's runs are read through its cron job. A replica is an add-on of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Application UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "description": "Add-on ID or UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "description": "Number of lines, at most 500",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "minimum": 1,
+                            "maximum": 500,
+                            "default": 100
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "before",
+                        "description": "ISO 8601 timestamp; the 24-hour window ends here (default: now)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get an add-on's logs, such as a database's",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Api_V1_Entities_LogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid limit or before"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Add-on not found"
+                    },
+                    "422": {
+                        "description": "Not a PostgreSQL, MySQL or Valkey add-on"
+                    }
+                },
+                "tags": [
+                    "App Add-ons"
+                ],
+                "operationId": "getAppAddonLogs"
+            }
+        },
+        "/api/v1/services/{id}/logs": {
+            "get": {
+                "summary": "Get a service's logs, such as a database's",
+                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the service, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a shared storage service writes none. A replica is a service of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "description": "Service ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "description": "Number of lines, at most 500",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "minimum": 1,
+                            "maximum": 500,
+                            "default": 100
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "before",
+                        "description": "ISO 8601 timestamp; the 24-hour window ends here (default: now)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Get a service's logs, such as a database's",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Api_V1_Entities_LogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid limit or before"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Service not found"
+                    },
+                    "422": {
+                        "description": "Not a PostgreSQL, MySQL or Valkey service"
+                    }
+                },
+                "tags": [
+                    "Services"
+                ],
+                "operationId": "getServiceLogs"
+            }
         }
     },
     "servers": [
@@ -17142,6 +17842,699 @@
                     "payload"
                 ],
                 "description": "Api_V1_Entities_WebhookDelivery model"
+            },
+            "Api_V1_Entities_LogEntry": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the line was written"
+                    },
+                    "level": {
+                        "type": "string",
+                        "enum": [
+                            "info",
+                            "warn",
+                            "debug",
+                            "error"
+                        ],
+                        "description": "Guessed from the line's text, not reported by the app"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "The raw log line"
+                    }
+                },
+                "required": [
+                    "at",
+                    "level",
+                    "message"
+                ],
+                "description": "Api_V1_Entities_LogEntry model"
+            },
+            "Api_V1_Entities_LogReceiver": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string",
+                        "description": "Unique log receiver identifier"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Name, unique within the workspace. A role or token limited to some projects gets uuid and name and no other field"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "opensearch"
+                        ],
+                        "description": "What kind of system it is"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "False while paused: nothing is sent, and lines written meanwhile are not sent later"
+                    },
+                    "default_on": {
+                        "type": "boolean",
+                        "description": "Whether it is on for the workspace, and so for everything that sets nothing of its own"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "What it is sent, of: app, worker, cron, http, lifecycle, platform, database"
+                    },
+                    "endpoint": {
+                        "type": "string",
+                        "description": "Public URL, or null when it sends to target_app_uuid",
+                        "nullable": true
+                    },
+                    "target_app_uuid": {
+                        "type": "string",
+                        "description": "The application of the workspace it sends to, or null",
+                        "nullable": true
+                    },
+                    "target_port": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Port of that application, or null",
+                        "nullable": true
+                    },
+                    "target_scheme": {
+                        "type": "string",
+                        "description": "http or https for that application, or null",
+                        "nullable": true
+                    },
+                    "settings": {
+                        "$ref": "#/components/schemas/Api_V1_Entities_LogReceiverSettings"
+                    },
+                    "credentials": {
+                        "$ref": "#/components/schemas/Api_V1_Entities_LogReceiverCredentials"
+                    },
+                    "ca_certificate": {
+                        "type": "string",
+                        "description": "PEM certificates trusted for the endpoint, or null",
+                        "nullable": true
+                    },
+                    "tls_server_name": {
+                        "type": "string",
+                        "description": "Name expected in the endpoint's certificate, or null",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Creation timestamp"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last update timestamp"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "name"
+                ],
+                "description": "Api_V1_Entities_LogReceiver model"
+            },
+            "Api_V1_Entities_LogReceiverCredentials": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "basic",
+                            "api_key",
+                            "aws"
+                        ],
+                        "description": "How it signs in"
+                    },
+                    "set": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Names of the credential fields that are set, never their values"
+                    }
+                },
+                "required": [
+                    "type",
+                    "set"
+                ]
+            },
+            "Api_V1_Entities_LogReceiverSettings": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "string",
+                        "description": "Index name; it may hold {app}, {project} and {date}"
+                    },
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "index",
+                            "data_stream"
+                        ],
+                        "description": "index or data_stream"
+                    },
+                    "pipeline": {
+                        "type": "string",
+                        "description": "Ingest pipeline, or an empty string"
+                    },
+                    "parse_json": {
+                        "type": "boolean",
+                        "description": "Whether a line that is JSON is put under json_field as fields"
+                    },
+                    "json_field": {
+                        "type": "string",
+                        "description": "The field for parse_json"
+                    }
+                },
+                "required": [
+                    "index",
+                    "mode",
+                    "pipeline",
+                    "parse_json",
+                    "json_field"
+                ]
+            },
+            "Api_V1_Entities_LogReceiverTest": {
+                "type": "object",
+                "properties": {
+                    "regions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Codes of the regions a test event is sent from"
+                    }
+                },
+                "required": [
+                    "regions"
+                ],
+                "description": "Api_V1_Entities_LogReceiverTest model"
+            },
+            "Api_V1_Entities_LogRouting": {
+                "type": "object",
+                "properties": {
+                    "receivers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Api_V1_Entities_LogRoutingReceiver"
+                        },
+                        "description": "The log receivers, one column each"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Api_V1_Entities_LogRoutingRow"
+                        },
+                        "description": "The workspace, then each project followed by what runs in it"
+                    },
+                    "pagination": {
+                        "$ref": "#/components/schemas/Api_V1_Entities_Pagination"
+                    }
+                },
+                "required": [
+                    "receivers",
+                    "rows",
+                    "pagination"
+                ],
+                "description": "Api_V1_Entities_LogRouting model"
+            },
+            "Api_V1_Entities_LogRoutingCell": {
+                "type": "object",
+                "properties": {
+                    "level": {
+                        "type": "string",
+                        "description": "Level of the row"
+                    },
+                    "uuid": {
+                        "type": "string",
+                        "description": "UUID of the row"
+                    },
+                    "column": {
+                        "type": "string",
+                        "description": "log_storage or a log receiver UUID"
+                    },
+                    "value": {
+                        "type": "string",
+                        "description": "on, off or inherit"
+                    }
+                },
+                "required": [
+                    "level",
+                    "uuid",
+                    "column",
+                    "value"
+                ]
+            },
+            "Api_V1_Entities_LogRoutingChange": {
+                "type": "object",
+                "properties": {
+                    "cells": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Api_V1_Entities_LogRoutingCell"
+                        },
+                        "description": "The cells that changed"
+                    }
+                },
+                "required": [
+                    "cells"
+                ],
+                "description": "Api_V1_Entities_LogRoutingChange model"
+            },
+            "Api_V1_Entities_LogRoutingReceiver": {
+                "type": "object",
+                "properties": {
+                    "uuid": {
+                        "type": "string",
+                        "description": "Log receiver UUID, the name of its cell in every row"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Name"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "False while paused. Left out for a role or token limited to some projects"
+                    }
+                },
+                "required": [
+                    "uuid",
+                    "name"
+                ]
+            },
+            "Api_V1_Entities_LogRoutingRow": {
+                "type": "object",
+                "properties": {
+                    "level": {
+                        "type": "string",
+                        "enum": [
+                            "workspace",
+                            "project",
+                            "app",
+                            "service",
+                            "addon"
+                        ],
+                        "description": "What the row is; addon is a database of an application"
+                    },
+                    "uuid": {
+                        "type": "string",
+                        "description": "Its UUID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Its name"
+                    },
+                    "project_uuid": {
+                        "type": "string",
+                        "description": "The project of an application, service or database, else null",
+                        "nullable": true
+                    },
+                    "parent_uuid": {
+                        "type": "string",
+                        "description": "The application of a database, else null",
+                        "nullable": true
+                    },
+                    "free": {
+                        "type": "boolean",
+                        "description": "True on the free tier: always stored, never sent"
+                    },
+                    "cells": {
+                        "type": "object",
+                        "description": "By column, log_storage or a log receiver UUID. set: the setting this row holds, on, off or inherit (null for the storage of a database of an application, which follows the application). result: on or off, what it comes down to. from: the level, uuid and name that decided, or null when free. automatic: true when Lyngbak turned the row off because the workload was on the free tier, not a person; it stays off after an upgrade until it is changed. reason: free, automatic or null"
+                    }
+                },
+                "required": [
+                    "level",
+                    "uuid",
+                    "name",
+                    "project_uuid",
+                    "parent_uuid",
+                    "free",
+                    "cells"
+                ]
+            },
+            "createLogReceiver": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Name, unique within the workspace"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "description": "opensearch, which also covers Elasticsearch",
+                        "enum": [
+                            "opensearch"
+                        ],
+                        "default": "opensearch"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "false pauses the receiver and keeps where it is turned on. Lines written during a pause are not sent later"
+                    },
+                    "default_on": {
+                        "type": "boolean",
+                        "description": "Whether it is on for the workspace, and so for everything that sets nothing of its own (true for a new receiver). The rest is set with PUT /log_routing"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "description": "What to send, one or more of: app, worker, cron, http, lifecycle, platform, database. A new receiver takes all of them except database",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "app",
+                                "worker",
+                                "cron",
+                                "http",
+                                "lifecycle",
+                                "platform",
+                                "database"
+                            ]
+                        }
+                    },
+                    "endpoint": {
+                        "type": "string",
+                        "description": "A public https URL without a user name, query string or fragment. Set either this or target_app_uuid"
+                    },
+                    "target_app_uuid": {
+                        "type": "string",
+                        "description": "An application of this workspace to send to instead of a public endpoint. It must run on a resource and not be attached to a private network, and receives only the logs of its own region. Logs of the application itself and of its stack are never sent to it. It also receives the credentials, wherever it is moved later, so whoever can deploy it can read them"
+                    },
+                    "target_port": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "The port of target_app_uuid, required with it",
+                        "minimum": 1,
+                        "maximum": 65535
+                    },
+                    "target_scheme": {
+                        "type": "string",
+                        "description": "http or https, required with target_app_uuid",
+                        "enum": [
+                            "http",
+                            "https"
+                        ]
+                    },
+                    "settings": {
+                        "type": "object",
+                        "description": "How the lines are written",
+                        "properties": {
+                            "index": {
+                                "type": "string",
+                                "description": "Index name, required for a new receiver. It may hold {app}, {project} and {date}"
+                            },
+                            "mode": {
+                                "type": "string",
+                                "description": "index (default) or data_stream",
+                                "enum": [
+                                    "index",
+                                    "data_stream"
+                                ]
+                            },
+                            "pipeline": {
+                                "type": "string",
+                                "description": "Name of an ingest pipeline to use"
+                            },
+                            "parse_json": {
+                                "type": "boolean",
+                                "description": "Put a line that is JSON under json_field as fields (default false)"
+                            },
+                            "json_field": {
+                                "type": "string",
+                                "description": "The field for parse_json (default json)"
+                            }
+                        }
+                    },
+                    "credentials": {
+                        "type": "object",
+                        "description": "Write-only: answers name the fields that are set and never their values. Sent as a whole, replacing what was stored. Required again, every field of them, in an update that changes where the lines go",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none, basic (username, password), api_key (api_key) or aws (access_key_id, secret_access_key, region, service)",
+                                "enum": [
+                                    "none",
+                                    "basic",
+                                    "api_key",
+                                    "aws"
+                                ]
+                            },
+                            "username": {
+                                "type": "string",
+                                "description": "For basic"
+                            },
+                            "password": {
+                                "type": "string",
+                                "description": "For basic"
+                            },
+                            "api_key": {
+                                "type": "string",
+                                "description": "For api_key"
+                            },
+                            "access_key_id": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "secret_access_key": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "region": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "service": {
+                                "type": "string",
+                                "description": "For aws: es (OpenSearch Service) or aoss (Serverless, search collections only)",
+                                "enum": [
+                                    "es",
+                                    "aoss"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "ca_certificate": {
+                        "type": "string",
+                        "description": "PEM certificates to trust, when the endpoint's own is not publicly trusted. No private key"
+                    },
+                    "tls_server_name": {
+                        "type": "string",
+                        "description": "The name to expect in the endpoint's certificate, when it differs from the host"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "description": "Create a log receiver"
+            },
+            "updateLogReceiver": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Name, unique within the workspace"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "false pauses the receiver and keeps where it is turned on. Lines written during a pause are not sent later"
+                    },
+                    "default_on": {
+                        "type": "boolean",
+                        "description": "Whether it is on for the workspace, and so for everything that sets nothing of its own (true for a new receiver). The rest is set with PUT /log_routing"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "description": "What to send, one or more of: app, worker, cron, http, lifecycle, platform, database. A new receiver takes all of them except database",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "app",
+                                "worker",
+                                "cron",
+                                "http",
+                                "lifecycle",
+                                "platform",
+                                "database"
+                            ]
+                        }
+                    },
+                    "endpoint": {
+                        "type": "string",
+                        "description": "A public https URL without a user name, query string or fragment. Set either this or target_app_uuid"
+                    },
+                    "target_app_uuid": {
+                        "type": "string",
+                        "description": "An application of this workspace to send to instead of a public endpoint. It must run on a resource and not be attached to a private network, and receives only the logs of its own region. Logs of the application itself and of its stack are never sent to it. It also receives the credentials, wherever it is moved later, so whoever can deploy it can read them"
+                    },
+                    "target_port": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "The port of target_app_uuid, required with it",
+                        "minimum": 1,
+                        "maximum": 65535
+                    },
+                    "target_scheme": {
+                        "type": "string",
+                        "description": "http or https, required with target_app_uuid",
+                        "enum": [
+                            "http",
+                            "https"
+                        ]
+                    },
+                    "settings": {
+                        "type": "object",
+                        "description": "How the lines are written",
+                        "properties": {
+                            "index": {
+                                "type": "string",
+                                "description": "Index name, required for a new receiver. It may hold {app}, {project} and {date}"
+                            },
+                            "mode": {
+                                "type": "string",
+                                "description": "index (default) or data_stream",
+                                "enum": [
+                                    "index",
+                                    "data_stream"
+                                ]
+                            },
+                            "pipeline": {
+                                "type": "string",
+                                "description": "Name of an ingest pipeline to use"
+                            },
+                            "parse_json": {
+                                "type": "boolean",
+                                "description": "Put a line that is JSON under json_field as fields (default false)"
+                            },
+                            "json_field": {
+                                "type": "string",
+                                "description": "The field for parse_json (default json)"
+                            }
+                        }
+                    },
+                    "credentials": {
+                        "type": "object",
+                        "description": "Write-only: answers name the fields that are set and never their values. Sent as a whole, replacing what was stored. Required again, every field of them, in an update that changes where the lines go",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none, basic (username, password), api_key (api_key) or aws (access_key_id, secret_access_key, region, service)",
+                                "enum": [
+                                    "none",
+                                    "basic",
+                                    "api_key",
+                                    "aws"
+                                ]
+                            },
+                            "username": {
+                                "type": "string",
+                                "description": "For basic"
+                            },
+                            "password": {
+                                "type": "string",
+                                "description": "For basic"
+                            },
+                            "api_key": {
+                                "type": "string",
+                                "description": "For api_key"
+                            },
+                            "access_key_id": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "secret_access_key": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "region": {
+                                "type": "string",
+                                "description": "For aws"
+                            },
+                            "service": {
+                                "type": "string",
+                                "description": "For aws: es (OpenSearch Service) or aoss (Serverless, search collections only)",
+                                "enum": [
+                                    "es",
+                                    "aoss"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "ca_certificate": {
+                        "type": "string",
+                        "description": "PEM certificates to trust, when the endpoint's own is not publicly trusted. No private key"
+                    },
+                    "tls_server_name": {
+                        "type": "string",
+                        "description": "The name to expect in the endpoint's certificate, when it differs from the host"
+                    }
+                },
+                "description": "Update a log receiver"
+            },
+            "updateLogRouting": {
+                "type": "object",
+                "properties": {
+                    "cells": {
+                        "type": "array",
+                        "description": "The cells to change",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "level": {
+                                    "type": "string",
+                                    "description": "The level of the row, as GET /log_routing names it; addon is a database of an application",
+                                    "enum": [
+                                        "workspace",
+                                        "project",
+                                        "app",
+                                        "service",
+                                        "addon"
+                                    ]
+                                },
+                                "uuid": {
+                                    "type": "string",
+                                    "description": "UUID of that workspace, project, application, service or database"
+                                },
+                                "column": {
+                                    "type": "string",
+                                    "description": "log_storage, or the UUID of a log receiver"
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "description": "on, off or inherit",
+                                    "enum": [
+                                        "on",
+                                        "off",
+                                        "inherit"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "level",
+                                "uuid",
+                                "column",
+                                "value"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "cells"
+                ],
+                "description": "Change where logs are stored and sent"
             }
         }
     }
