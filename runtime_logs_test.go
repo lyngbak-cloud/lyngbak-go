@@ -51,13 +51,13 @@ func TestRuntimeLogsShapes(t *testing.T) {
 
 func TestRuntimeLogsOptionsAndErrors(t *testing.T) {
 	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.RawQuery != "before=2026-01-02T03%3A04%3A05Z&limit=50" {
+		if r.URL.RawQuery != "before=2026-01-02T03%3A04%3A05.123456789Z&limit=50" {
 			t.Errorf("query = %s", r.URL.RawQuery)
 		}
 		w.WriteHeader(http.StatusNotFound)
 		w.Write([]byte(`{"error":"Resource not found"}`))
 	})
-	for p, read := range runtimeLogReaders(client, &RuntimeLogsOptions{Limit: 50, Before: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}) {
+	for p, read := range runtimeLogReaders(client, &RuntimeLogsOptions{Limit: 50, Before: time.Date(2026, 1, 2, 3, 4, 5, 123456789, time.UTC)}) {
 		logs, err := read()
 		var apiErr *APIError
 		if logs != nil || !errors.As(err, &apiErr) || !IsNotFound(err) {

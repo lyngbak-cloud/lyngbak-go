@@ -24,8 +24,9 @@ type APIError struct {
 	// Message is the value of the "error" (or "message") field, if present.
 	Message string
 	// Errors is the list of messages from the "errors" field, if present.
-	Errors  []string
-	Details map[string][]string
+	Errors       []string
+	Details      map[string][]string
+	RefusedCells []LogRoutingRefusal
 	// Body is the raw response body.
 	Body []byte
 }
@@ -59,7 +60,10 @@ func (e *APIError) Error() string {
 		}
 		sort.Strings(fields)
 		for i, field := range fields {
-			fields[i] = field + " " + strings.Join(e.Details[field], ", ")
+			fields[i] = strings.Join(e.Details[field], ", ")
+			if field != "base" {
+				fields[i] = field + " " + fields[i]
+			}
 		}
 		detail += " (" + strings.Join(fields, "; ") + ")"
 	}
@@ -75,6 +79,7 @@ func newAPIError(statusCode int, body []byte) *APIError {
 		Message string          `json:"message"`
 		Errors  json.RawMessage `json:"errors"`
 		Details json.RawMessage `json:"details"`
+		Cells   json.RawMessage `json:"cells"`
 	}
 	if err := json.Unmarshal(body, &payload); err == nil {
 		e.Message = payload.Error
@@ -84,6 +89,10 @@ func newAPIError(statusCode int, body []byte) *APIError {
 		var details map[string][]string
 		if err := json.Unmarshal(payload.Details, &details); err == nil {
 			e.Details = details
+		}
+		var cells []LogRoutingRefusal
+		if err := json.Unmarshal(payload.Cells, &cells); err == nil {
+			e.RefusedCells = cells
 		}
 		if len(payload.Errors) > 0 {
 			var list []string

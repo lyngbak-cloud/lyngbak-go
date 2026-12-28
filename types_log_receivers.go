@@ -1,6 +1,10 @@
 package lyngbak
 
-import "time"
+import (
+	"encoding/json"
+	"log/slog"
+	"time"
+)
 
 type LogReceiver struct {
 	UUID          string                  `json:"uuid"`
@@ -65,12 +69,23 @@ func (c LogReceiverCredentialsRequest) GoString() string {
 	return "lyngbak.LogReceiverCredentialsRequest" + c.String()
 }
 
+func (c LogReceiverCredentialsRequest) LogValue() slog.Value {
+	return slog.StringValue(c.String())
+}
+
+func (c *LogReceiverCredentialsRequest) forLog() *LogReceiverCredentialsRequest {
+	if c == nil {
+		return nil
+	}
+	return &LogReceiverCredentialsRequest{Type: c.Type}
+}
+
 type CreateLogReceiverRequest struct {
 	Name          string                         `json:"name"`
 	Kind          string                         `json:"kind,omitempty"`
 	Enabled       *bool                          `json:"enabled,omitempty"`
 	DefaultOn     *bool                          `json:"default_on,omitempty"`
-	Sources       []string                       `json:"sources,omitempty"`
+	Sources       *[]string                      `json:"sources,omitempty"`
 	Endpoint      string                         `json:"endpoint,omitempty"`
 	TargetAppUUID string                         `json:"target_app_uuid,omitempty"`
 	TargetPort    int                            `json:"target_port,omitempty"`
@@ -94,6 +109,51 @@ type UpdateLogReceiverRequest struct {
 	Credentials   *LogReceiverCredentialsRequest `json:"credentials,omitempty"`
 	CACertificate *string                        `json:"ca_certificate,omitempty"`
 	TLSServerName *string                        `json:"tls_server_name,omitempty"`
+}
+
+func (r CreateLogReceiverRequest) LogValue() slog.Value {
+	type plain CreateLogReceiverRequest
+	r.Credentials = r.Credentials.forLog()
+	return slog.AnyValue(plain(r))
+}
+
+func (r UpdateLogReceiverRequest) MarshalJSON() ([]byte, error) {
+	type plain UpdateLogReceiverRequest
+	return json.Marshal(struct {
+		plain
+		Endpoint      json.RawMessage `json:"endpoint,omitempty"`
+		TargetAppUUID json.RawMessage `json:"target_app_uuid,omitempty"`
+		TargetPort    json.RawMessage `json:"target_port,omitempty"`
+		TargetScheme  json.RawMessage `json:"target_scheme,omitempty"`
+		CACertificate json.RawMessage `json:"ca_certificate,omitempty"`
+		TLSServerName json.RawMessage `json:"tls_server_name,omitempty"`
+	}{
+		plain:         plain(r),
+		Endpoint:      nullIfZero(r.Endpoint),
+		TargetAppUUID: nullIfZero(r.TargetAppUUID),
+		TargetPort:    nullIfZero(r.TargetPort),
+		TargetScheme:  nullIfZero(r.TargetScheme),
+		CACertificate: nullIfZero(r.CACertificate),
+		TLSServerName: nullIfZero(r.TLSServerName),
+	})
+}
+
+func (r UpdateLogReceiverRequest) LogValue() slog.Value {
+	type plain UpdateLogReceiverRequest
+	r.Credentials = r.Credentials.forLog()
+	return slog.AnyValue(plain(r))
+}
+
+func nullIfZero[T comparable](v *T) json.RawMessage {
+	if v == nil {
+		return nil
+	}
+	var zero T
+	if *v == zero {
+		return json.RawMessage("null")
+	}
+	data, _ := json.Marshal(*v)
+	return data
 }
 
 const LogStorageColumn = "log_storage"
@@ -156,6 +216,11 @@ type LogRoutingSetting struct {
 
 type UpdateLogRoutingRequest struct {
 	Cells []LogRoutingSetting `json:"cells"`
+}
+
+type LogRoutingRefusal struct {
+	LogRoutingSetting
+	Error string `json:"error"`
 }
 
 type LogRoutingChange struct {

@@ -9,6 +9,8 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const redacted = "[redacted]"
@@ -18,43 +20,82 @@ func (c *LogReceiverCredentialsRequest) redact(err error) error {
 	if c == nil || !errors.As(err, &apiErr) {
 		return err
 	}
-	r := secretReplacer(c.Username, c.Password, c.APIKey, c.AccessKeyID, c.SecretAccessKey)
+	r := newSecretReplacer(c.Username, c.Password, c.APIKey, c.AccessKeyID, c.SecretAccessKey)
 	apiErr.Message = r.Replace(apiErr.Message)
 	for i, message := range apiErr.Errors {
 		apiErr.Errors[i] = r.Replace(message)
 	}
-	if apiErr.Details != nil {
-		details := make(map[string][]string, len(apiErr.Details))
-		for field, messages := range apiErr.Details {
-			for i, message := range messages {
-				messages[i] = r.Replace(message)
-			}
-			details[r.Replace(field)] = messages
+	for _, messages := range apiErr.Details {
+		for i, message := range messages {
+			messages[i] = r.Replace(message)
 		}
-		apiErr.Details = details
+	}
+	for i, cell := range apiErr.RefusedCells {
+		apiErr.RefusedCells[i].Error = r.Replace(cell.Error)
 	}
 	apiErr.Body = redactBody(apiErr.Body, r)
 	return err
 }
 
-func secretReplacer(secrets ...string) *strings.Replacer {
-	var forms []string
-	for _, secret := range secrets {
-		if secret == "" {
-			continue
-		}
-		quoted, _ := json.Marshal(secret)
-		forms = append(forms, secret, string(quoted[1:len(quoted)-1]), html.EscapeString(secret), url.QueryEscape(secret), url.PathEscape(secret))
-	}
-	sort.SliceStable(forms, func(i, j int) bool { return len(forms[i]) > len(forms[j]) })
-	pairs := make([]string, 0, 2*len(forms))
-	for _, form := range forms {
-		pairs = append(pairs, form, redacted)
-	}
-	return strings.NewReplacer(pairs...)
+const redactAnywhereLength = 8
+
+type secretForm struct {
+	text     string
+	anywhere bool
 }
 
-func redactBody(body []byte, r *strings.Replacer) []byte {
+type secretReplacer []secretForm
+
+func newSecretReplacer(secrets ...string) secretReplacer {
+	var r secretReplacer
+	for _, secret := range secrets {
+		if strings.TrimSpace(secret) == "" {
+			continue
+		}
+		anywhere := utf8.RuneCountInString(secret) >= redactAnywhereLength
+		quoted, _ := json.Marshal(secret)
+		for _, form := range []string{secret, string(quoted[1 : len(quoted)-1]), html.EscapeString(secret), url.QueryEscape(secret), url.PathEscape(secret)} {
+			r = append(r, secretForm{form, anywhere})
+		}
+	}
+	sort.SliceStable(r, func(i, j int) bool { return len(r[i].text) > len(r[j].text) })
+	return r
+}
+
+func (r secretReplacer) Replace(s string) string {
+	var out strings.Builder
+	for i := 0; i < len(s); {
+		if n := r.match(s, i); n > 0 {
+			out.WriteString(redacted)
+			i += n
+			continue
+		}
+		_, size := utf8.DecodeRuneInString(s[i:])
+		out.WriteString(s[i : i+size])
+		i += size
+	}
+	return out.String()
+}
+
+func (r secretReplacer) match(s string, i int) int {
+	for _, form := range r {
+		if !strings.HasPrefix(s[i:], form.text) {
+			continue
+		}
+		before, _ := utf8.DecodeLastRuneInString(s[:i])
+		after, _ := utf8.DecodeRuneInString(s[i+len(form.text):])
+		if form.anywhere || !isWordRune(before) && !isWordRune(after) {
+			return len(form.text)
+		}
+	}
+	return 0
+}
+
+func isWordRune(c rune) bool {
+	return c == '_' || unicode.IsLetter(c) || unicode.IsDigit(c)
+}
+
+func redactBody(body []byte, r secretReplacer) []byte {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 	var value any
@@ -72,7 +113,7 @@ func redactBody(body []byte, r *strings.Replacer) []byte {
 	return out
 }
 
-func redactValue(value any, r *strings.Replacer) any {
+func redactValue(value any, r secretReplacer) any {
 	switch v := value.(type) {
 	case string:
 		return r.Replace(v)
@@ -85,7 +126,7 @@ func redactValue(value any, r *strings.Replacer) any {
 	case map[string]any:
 		out := make(map[string]any, len(v))
 		for key, item := range v {
-			out[r.Replace(key)] = redactValue(item, r)
+			out[key] = redactValue(item, r)
 		}
 		return out
 	}
