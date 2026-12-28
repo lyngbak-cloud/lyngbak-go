@@ -243,6 +243,30 @@ _, err = client.LogRouting.Update(ctx, &lyngbak.UpdateLogRoutingRequest{
 })
 ```
 
+Updating a receiver changes only the fields that are set:
+
+- To clear `Endpoint`, `TargetAppUUID`, `TargetScheme`, `CACertificate` or
+  `TLSServerName`, set it to `lyngbak.Ptr("")`, and `TargetPort` to
+  `lyngbak.Ptr(0)`. They are sent as `null`. Moving between a public endpoint
+  and an application means clearing the fields of the old destination.
+- Credentials are replaced as a whole. All of them are needed again when the
+  change affects where the logs go or how TLS is checked.
+- The API returns only the credential type and the names of the fields that are
+  set, so `region`, `service` and the username cannot be read back.
+- A caller limited to some projects gets only `UUID` and `Name`; `Enabled`,
+  `DefaultOn`, `Settings` and `Credentials` are nil.
+
+`client.LogRouting.Get` returns one page of rows, 100 by default; read
+`Pagination` for the total. A database of an application has a row only when it
+has a setting of its own or differs from the application. When a change is
+refused, `APIError.RefusedCells` names each refused cell with its reason.
+
+The credentials of a request are left out when it is formatted with `fmt` or
+logged with `log/slog` as a value of its own. Request types marshal to JSON with
+their secrets, so do not log their JSON, or a value that contains them. In
+errors from `Create` and `Update`, submitted credentials are redacted: values of
+8 characters or more everywhere, shorter ones only as whole words.
+
 ## Optional fields
 
 Optional boolean and numeric request fields are pointers so that `false`/`0`

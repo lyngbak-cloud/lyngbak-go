@@ -2,7 +2,9 @@ package lyngbak
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -27,29 +29,21 @@ func TestLogRoutingGet(t *testing.T) {
 	if query != "limit=2&page=2&project_uuid=p-1&receiver_uuid=lr-1" {
 		t.Errorf("query = %s", query)
 	}
-	if len(got.Receivers) != 2 || got.Receivers[0].Enabled == nil || *got.Receivers[0].Enabled || got.Receivers[1].Enabled != nil {
-		t.Errorf("unexpected receivers: %+v", got.Receivers)
+	want := &LogRouting{
+		Receivers: []LogRoutingReceiver{{UUID: "lr-1", Name: "search", Enabled: Ptr(false)}, {UUID: "lr-2", Name: "names only"}},
+		Rows: []LogRoutingRow{
+			{Level: "app", UUID: "a-1", Name: "api", ProjectUUID: Ptr("p-1"), Cells: map[string]LogRoutingCell{
+				LogStorageColumn: {Set: Ptr("inherit"), Result: "off", From: &LogRoutingSource{Level: "workspace", UUID: "ws-1", Name: "Acme"}},
+				"lr-1":           {Set: Ptr("off"), Result: "off", Automatic: true, Reason: Ptr("free")},
+			}},
+			{Level: "addon", UUID: "d-1", Name: "db", ProjectUUID: Ptr("p-1"), ParentUUID: Ptr("a-1"), Free: true, Cells: map[string]LogRoutingCell{
+				LogStorageColumn: {Result: "on", Reason: Ptr("free")},
+			}},
+		},
+		Pagination: LogRoutingPagination{Page: 2, Limit: 2, Total: 5},
 	}
-	if got.Pagination != (LogRoutingPagination{Page: 2, Limit: 2, Total: 5}) {
-		t.Errorf("unexpected pagination: %+v", got.Pagination)
-	}
-	app, db := got.Rows[0], got.Rows[1]
-	if app.Level != "app" || app.UUID != "a-1" || app.Name != "api" || app.ProjectUUID == nil || *app.ProjectUUID != "p-1" || app.ParentUUID != nil || app.Free {
-		t.Errorf("unexpected row: %+v", app)
-	}
-	storage := app.Cells[LogStorageColumn]
-	if storage.Set == nil || *storage.Set != "inherit" || storage.Result != "off" || storage.Automatic || storage.Reason != nil {
-		t.Errorf("unexpected storage cell: %+v", storage)
-	}
-	if storage.From == nil || *storage.From != (LogRoutingSource{Level: "workspace", UUID: "ws-1", Name: "Acme"}) {
-		t.Errorf("unexpected source: %+v", storage.From)
-	}
-	free := app.Cells["lr-1"]
-	if !free.Automatic || free.From != nil || free.Reason == nil || *free.Reason != "free" {
-		t.Errorf("unexpected receiver cell: %+v", free)
-	}
-	if db.ParentUUID == nil || *db.ParentUUID != "a-1" || !db.Free || db.Cells[LogStorageColumn].Set != nil {
-		t.Errorf("unexpected database row: %+v", db)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %s, want %s", asJSON(t, got), asJSON(t, want))
 	}
 }
 
@@ -101,6 +95,25 @@ func TestLogRoutingErrors(t *testing.T) {
 		apiErr, ok := err.(*APIError)
 		if !ok || apiErr.StatusCode != status || apiErr.Message == "" || string(apiErr.Body) != answer {
 			t.Errorf("status %d: err = %#v", status, err)
+		}
+	}
+}
+
+func TestLogRoutingRefusedCells(t *testing.T) {
+	for _, status := range []int{403, 422} {
+		client := newTestClient(t, route(t, http.MethodPut, "/api/v1/log_routing", status,
+			`{"error":"Refused.","cells":[{"level":"app","uuid":"a-1","column":"lr-1","value":"on","error":"Other region."},{"level":"workspace","uuid":"ws-1","column":"log_storage","value":"off","error":"Refused."}]}`))
+		_, err := client.LogRouting.Update(context.Background(), &UpdateLogRoutingRequest{})
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) {
+			t.Fatal(err)
+		}
+		want := []LogRoutingRefusal{
+			{LogRoutingSetting: LogRoutingSetting{Level: "app", UUID: "a-1", Column: "lr-1", Value: "on"}, Error: "Other region."},
+			{LogRoutingSetting: LogRoutingSetting{Level: "workspace", UUID: "ws-1", Column: "log_storage", Value: "off"}, Error: "Refused."},
+		}
+		if !reflect.DeepEqual(apiErr.RefusedCells, want) {
+			t.Errorf("status %d: refused = %+v", status, apiErr.RefusedCells)
 		}
 	}
 }
