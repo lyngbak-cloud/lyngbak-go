@@ -12066,7 +12066,7 @@
         "/api/v1/apps/{uuid}/logs": {
             "get": {
                 "summary": "Get an application's runtime logs",
-                "description": "The 24 hours of logs ending at `before` (default now), oldest first, up to `limit` lines. `level` is guessed from the line's text, not reported by the app. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "description": "The 24 hours of logs ending at `before` (default now), oldest first, up to `limit` lines. `level` is guessed from the line's text, not reported by the app. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns an empty array and the response header X-Log-Storage: off, whatever was stored before.",
                 "parameters": [
                     {
                         "in": "header",
@@ -12146,7 +12146,7 @@
         "/api/v1/apps/{uuid}/addons/{id}/logs": {
             "get": {
                 "summary": "Get an add-on's logs, such as a database's",
-                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the add-on, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a storage volume writes none, and a cron job's runs are read through its cron job. A replica is an add-on of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the add-on, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a storage volume writes none, and a cron job's runs are read through its cron job. A replica is an add-on of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns an empty array and the response header X-Log-Storage: off, whatever was stored before.",
                 "parameters": [
                     {
                         "in": "header",
@@ -12238,7 +12238,7 @@
         "/api/v1/services/{id}/logs": {
             "get": {
                 "summary": "Get a service's logs, such as a database's",
-                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the service, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a shared storage service writes none. A replica is a service of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns {\"log_storage\": \"off\", \"logs\": []} instead of an array, whatever was stored before.",
+                "description": "The 24 hours of logs ending at `before` (default now) from every instance of the service, oldest first, up to `limit` lines. PostgreSQL, MySQL and Valkey only: a shared storage service writes none. A replica is a service of its own, so its lines are not included. `level` is guessed from the line's text. When the log store cannot be reached, returns an empty array rather than an error. When log storage is off for it, returns an empty array and the response header X-Log-Storage: off, whatever was stored before.",
                 "parameters": [
                     {
                         "in": "header",
