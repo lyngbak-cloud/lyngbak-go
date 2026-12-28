@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -181,5 +183,84 @@ func TestLogReceiverRequestsDoNotPrintCredentials(t *testing.T) {
 				t.Errorf("%s prints a credential: %s", verb, out)
 			}
 		}
+	}
+}
+
+func TestLogReceiversRetry(t *testing.T) {
+	var body string
+	client := newTestClient(t, capture(t, http.MethodPost, "/api/v1/log_receivers/lr-1/retry", 200, logReceiverAnswer, &body))
+	got, err := client.LogReceivers.Retry(context.Background(), "lr-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.UUID != "lr-1" || got.Credentials == nil || got.Credentials.Type != "basic" || body != "" {
+		t.Errorf("got %+v, body = %q", got, body)
+	}
+
+	client = newTestClient(t, route(t, http.MethodPost, "/api/v1/log_receivers/lr-1/retry", 422, `{"error":"This log receiver is paused. Turn it on first."}`))
+	got, err = client.LogReceivers.Retry(context.Background(), "lr-1")
+	if got != nil || err == nil || err.Error() != "lyngbak: API error 422: This log receiver is paused. Turn it on first." {
+		t.Errorf("got %+v, err = %v", got, err)
+	}
+}
+
+func TestLogReceiverErrorsNeverCarryCredentials(t *testing.T) {
+	creds := &LogReceiverCredentialsRequest{
+		Type:            "basic",
+		Username:        "writer-zq1",
+		Password:        `pa"ss<&>\zq2`,
+		APIKey:          "key-zq3",
+		AccessKeyID:     "akid-zq4",
+		SecretAccessKey: "key-zq3-longer-zq5",
+	}
+	all := []string{creds.Username, creds.Password, creds.APIKey, creds.AccessKeyID, creds.SecretAccessKey}
+	quoted := func(s string) string {
+		b, err := json.Marshal(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	echo := strings.Join(all, " ")
+	answers := map[string]string{
+		"error":   `{"error":` + quoted("bad "+echo) + `}`,
+		"message": `{"message":` + quoted(echo) + `}`,
+		"errors":  `{"errors":[` + quoted(echo) + `]}`,
+		"single":  `{"errors":` + quoted(echo) + `}`,
+		"details": `{"error":"Validation failed","details":{` + quoted(creds.Password) + `:[` + quoted(echo) + `]}}`,
+		"nested":  `{"cells":[{"given":` + quoted(echo) + `,"n":12345678901234567890}]}`,
+		"text":    "<html>" + echo + " " + html.EscapeString(creds.Password) + " " + url.QueryEscape(creds.Password) + "</html>",
+		"cut":     strings.Repeat("x", 195) + creds.SecretAccessKey,
+	}
+	leaks := []string{"zq1", "zq2", "zq3", "zq4", "zq5", "akid-", "key-z", "writer-"}
+	for name, answer := range answers {
+		client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			io.WriteString(w, answer)
+		})
+		_, createErr := client.LogReceivers.Create(context.Background(), &CreateLogReceiverRequest{Name: "n", Credentials: creds})
+		_, updateErr := client.LogReceivers.Update(context.Background(), "lr-1", &UpdateLogReceiverRequest{Credentials: creds})
+		for _, err := range []error{createErr, updateErr} {
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) || apiErr.StatusCode != 422 {
+				t.Fatalf("%s: err = %v", name, err)
+			}
+			out := fmt.Sprintf("%v\n%+v\n%s\n%s\n%q\n%q", err, *apiErr, apiErr.Body, apiErr.Message, apiErr.Errors, apiErr.Details)
+			for _, leak := range leaks {
+				if strings.Contains(out, leak) {
+					t.Errorf("%s: %q leaks in %s", name, leak, out)
+					break
+				}
+			}
+			if name == "nested" && !strings.Contains(string(apiErr.Body), "12345678901234567890") {
+				t.Errorf("number changed: %s", apiErr.Body)
+			}
+			if name != "cut" && !strings.Contains(out, "[redacted]") {
+				t.Errorf("%s: nothing marked: %s", name, out)
+			}
+		}
+	}
+	if creds.Password != `pa"ss<&>\zq2` {
+		t.Errorf("the request was changed: %s", creds.Password)
 	}
 }

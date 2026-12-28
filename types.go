@@ -61,6 +61,7 @@ type App struct {
 	PrivateAccess             bool               `json:"private_access"`
 	InternalURL               *string            `json:"internal_url"`
 	PublicURL                 *string            `json:"public_url"`
+	LogStorage                *string            `json:"log_storage"`
 }
 
 type AppHealthChecks struct {
@@ -458,6 +459,7 @@ type Service struct {
 	PrimaryAddonUUID *string        `json:"primary_addon_uuid"`
 	Replicas         []Service      `json:"replicas"`
 	Addons           []ServiceAddon `json:"addons"`
+	LogStorage       *string        `json:"log_storage"`
 }
 
 type ServiceAddon struct {
