@@ -5,7 +5,7 @@ The official Go SDK for the [Miget](https://miget.com) PaaS REST API.
 > Status: Synced to the current Miget API and verified against the live API with contract tests.
 
 - Zero third-party dependencies (standard library only)
-- Covers all 215 API operations in `openapi/openapi.json`
+- Covers all 216 API operations in `openapi/openapi.json`
 - Context-aware: every method takes a `context.Context`
 - Typed errors with `errors.As` support
 - Server-Sent Events streaming for live deployment logs
@@ -290,12 +290,12 @@ are `*string`, so `lyngbak.Ptr("")` sends an empty string.
 | `client.PreviewEnvironments` | `GetConfig`, `UpdateConfig`, `List`, `Get`, `Delete`, `Redeploy` |
 | `client.Stacks` | `List`, `Create`, `Analyze`, `Get`, `Update`, `Delete`, `Deploy`, `UpdateDeployment`, `ListDeployments`, `GetDeployment` |
 | `client.Webhooks` | `List`, `Create`, `Get`, `Update`, `Delete`, `Test`, `ListDeliveries`, `RetryDelivery` |
-| `client.LogReceivers` | `List`, `Create`, `Get`, `Update`, `Delete`, `Test` |
+| `client.LogReceivers` | `List`, `Create`, `Get`, `Update`, `Delete`, `Test`, `Retry` |
 | `client.LogRouting` | `Get`, `Update` |
 | `client.VPCs` | `List`, `Create`, `Get`, `Update`, `Delete`, `ListSubnets`, `CreateSubnet`, `GetSubnet`, `DeleteSubnet`, `ListAttachments`, `CreateAttachment`, `GetAttachment`, `DeleteAttachment` |
 | `client.VPN` | `ListGateways`, `CreateGateway`, `GetGateway`, `DeleteGateway`, `ListUsers`, `CreateUser`, `GetUser`, `DeleteUser`, `GetUserConfig`, `ListPeerRoutes`, `CreatePeerRoute`, `GetPeerRoute`, `DeletePeerRoute`, `ApplyPeerRoutes`, `ListSiteConnections`, `CreateSiteConnection`, `GetSiteConnection`, `DeleteSiteConnection` |
 
-`routes_test.go` checks that all 215 routes in `openapi/openapi.json` are
+`routes_test.go` checks that all 216 routes in `openapi/openapi.json` are
 implemented and that each SDK method calls the exact HTTP method and path.
 
 ## Live tests

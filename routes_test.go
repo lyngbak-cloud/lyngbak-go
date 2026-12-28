@@ -836,6 +836,10 @@ var sdkRoutes = []sdkRoute{
 		_, err := c.Services.Logs(ctx, "p1", nil)
 		return err
 	}},
+	{method: "POST", path: "/api/v1/log_receivers/{uuid}/retry", params: []string{"p1"}, call: func(ctx context.Context, c *Client) error {
+		_, err := c.LogReceivers.Retry(ctx, "p1")
+		return err
+	}},
 }
 
 func specRouteKeys(t *testing.T) map[string]bool {
@@ -864,8 +868,8 @@ func specRouteKeys(t *testing.T) map[string]bool {
 
 func TestRouteTableMatchesSpec(t *testing.T) {
 	spec := specRouteKeys(t)
-	if len(spec) != 215 {
-		t.Errorf("spec has %d operations, want 215", len(spec))
+	if len(spec) != 216 {
+		t.Errorf("spec has %d operations, want 216", len(spec))
 	}
 	seen := map[string]bool{}
 	for _, r := range sdkRoutes {

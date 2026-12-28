@@ -12317,6 +12317,60 @@
                 ],
                 "operationId": "getServiceLogs"
             }
+        },
+        "/api/v1/log_receivers/{uuid}/retry": {
+            "post": {
+                "summary": "Try waiting lines again",
+                "description": "Tries the lines still waiting for this receiver at once, instead of at the next attempt, including lines it rejected. Lines wait at most 24 hours. Answers 422 for a paused receiver. A role or token limited to some projects gets 403.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Workspace-Id",
+                        "description": "Workspace ID (if omitted: the workspace pinned to the API token)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uuid",
+                        "description": "Log receiver UUID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Try waiting lines again",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Api_V1_Entities_LogReceiver"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Log receiver not found"
+                    },
+                    "422": {
+                        "description": "The receiver is paused"
+                    }
+                },
+                "tags": [
+                    "Log Receivers"
+                ],
+                "operationId": "retryLogReceiver"
+            }
         }
     },
     "servers": [
@@ -12498,6 +12552,14 @@
                             "$ref": "#/components/schemas/Api_V1_Entities_Addon"
                         },
                         "description": "Scheduled cron jobs"
+                    },
+                    "log_storage": {
+                        "type": "string",
+                        "enum": [
+                            "on",
+                            "off"
+                        ],
+                        "description": "Whether Lyngbak stores its logs. While off, new lines cannot be read back here, only in the log receivers of the workspace"
                     }
                 },
                 "required": [
@@ -15865,6 +15927,11 @@
                             }
                         },
                         "description": "Connection details for the service"
+                    },
+                    "log_storage": {
+                        "type": "string",
+                        "description": "on or off, whether Lyngbak stores its logs. Null for shared storage, which writes none. Not in the list of services",
+                        "nullable": true
                     }
                 },
                 "required": [
