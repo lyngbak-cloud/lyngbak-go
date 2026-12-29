@@ -12560,6 +12560,15 @@
                             "off"
                         ],
                         "description": "Whether Lyngbak stores its logs. While off, new lines cannot be read back here, only in the log receivers of the workspace"
+                    },
+                    "billing": {
+                        "type": "string",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ],
+                        "description": "Where it runs: 'resource' on its resource, 'pay_per_use' without a resource paying for what it reserves while it runs, 'workspace_pool' without a resource in an enterprise contract's pool"
                     }
                 },
                 "required": [
@@ -12988,7 +12997,7 @@
                     },
                     "resource_id": {
                         "type": "string",
-                        "description": "UUID of the compute resource (Miget) to assign. The app's region is derived from this resource."
+                        "description": "UUID of the compute resource to assign. The app's region is derived from this resource. Required unless billing is pay_per_use or workspace_pool."
                     },
                     "builder": {
                         "type": "string",
@@ -13157,13 +13166,37 @@
                                 "value"
                             ]
                         }
+                    },
+                    "billing": {
+                        "type": "string",
+                        "description": "Where it runs: 'resource' (default, on the resource named by resource_id), 'pay_per_use' (without a resource, paying for what it reserves while it runs; not on an enterprise contract) or 'workspace_pool' (without a resource, in an enterprise contract's pool; refused with 422 when the pool has no room)",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ]
+                    },
+                    "region_code": {
+                        "type": "string",
+                        "description": "Region to run in when billing is pay_per_use or workspace_pool, e.g. eu, or its long form eu-east-1. Defaults to a region the workspace already runs in, or in a workspace with nothing placed yet to the first active region: send it when the region matters."
+                    },
+                    "tier": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, the CPU class: 'hobby' (shared CPU) or 'pro' (dedicated). Implied by size when one is named. Hobby and Pro workloads run in separate namespaces, so it cannot be changed afterwards.",
+                        "enum": [
+                            "hobby",
+                            "pro"
+                        ]
+                    },
+                    "size": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, one of the size codes from GET /api/v1/workspace/pay_per_use/sizes, e.g. hobby-1c-2g. cpu_size and ram_size are refused for such a workload."
                     }
                 },
                 "required": [
                     "label",
                     "name",
                     "project_id",
-                    "resource_id",
                     "builder"
                 ],
                 "description": "Create a new application"
@@ -13209,6 +13242,10 @@
                         "type": "number",
                         "format": "float",
                         "description": "CPU allocation in cores (e.g., 0.5, 1.0, 2.0)"
+                    },
+                    "size": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, one of the size codes from GET /api/v1/workspace/pay_per_use/sizes, e.g. hobby-1c-2g. cpu_size and ram_size are refused for such a workload."
                     }
                 },
                 "description": "Update application settings"
@@ -15063,6 +15100,15 @@
                     },
                     "miget": {
                         "$ref": "#/components/schemas/Api_V1_Entities_Resource"
+                    },
+                    "billing": {
+                        "type": "string",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ],
+                        "description": "Where it runs: 'resource' on its resource, 'pay_per_use' without a resource paying for what it reserves while it runs, 'workspace_pool' without a resource in an enterprise contract's pool"
                     }
                 },
                 "required": [
@@ -15120,6 +15166,19 @@
                         "format": "float",
                         "description": "Disk allocation in GiB",
                         "default": 0.1
+                    },
+                    "billing": {
+                        "type": "string",
+                        "description": "Where it runs: 'resource' (default, on the resource named by resource_id), 'pay_per_use' (without a resource, paying for what it reserves while it runs; not on an enterprise contract) or 'workspace_pool' (without a resource, in an enterprise contract's pool; refused with 422 when the pool has no room)",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ]
+                    },
+                    "region_code": {
+                        "type": "string",
+                        "description": "Region to keep the bucket in when billing is pay_per_use or workspace_pool, e.g. eu, or its long form eu-east-1. Defaults to a region the workspace already runs in, or in a workspace with nothing placed yet to the first active region: send it when the region matters."
                     }
                 },
                 "required": [
@@ -15932,6 +15991,15 @@
                         "type": "string",
                         "description": "on or off, whether Lyngbak stores its logs. Null for shared storage, which writes none. Not in the list of services",
                         "nullable": true
+                    },
+                    "billing": {
+                        "type": "string",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ],
+                        "description": "Where it runs: 'resource' on its resource, 'pay_per_use' without a resource paying for what it reserves while it runs, 'workspace_pool' without a resource in an enterprise contract's pool"
                     }
                 },
                 "required": [
@@ -16116,6 +16184,31 @@
                     "mount_point": {
                         "type": "string",
                         "description": "Container mount path (e.g., /data). Required for shared_storage type."
+                    },
+                    "billing": {
+                        "type": "string",
+                        "description": "Where it runs: 'resource' (default, on the resource named by resource_id), 'pay_per_use' (without a resource, paying for what it reserves while it runs; not on an enterprise contract) or 'workspace_pool' (without a resource, in an enterprise contract's pool; refused with 422 when the pool has no room)",
+                        "enum": [
+                            "resource",
+                            "pay_per_use",
+                            "workspace_pool"
+                        ]
+                    },
+                    "region_code": {
+                        "type": "string",
+                        "description": "Region to run in when billing is pay_per_use or workspace_pool, e.g. eu, or its long form eu-east-1. Defaults to a region the workspace already runs in, or in a workspace with nothing placed yet to the first active region: send it when the region matters."
+                    },
+                    "tier": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, the CPU class: 'hobby' (shared CPU) or 'pro' (dedicated). Implied by size when one is named. Hobby and Pro workloads run in separate namespaces, so it cannot be changed afterwards. Ignored for shared_storage, which uses no CPU.",
+                        "enum": [
+                            "hobby",
+                            "pro"
+                        ]
+                    },
+                    "size": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, one of the size codes from GET /api/v1/workspace/pay_per_use/sizes, e.g. hobby-1c-2g. cpu_size and ram_size are refused for such a workload."
                     }
                 },
                 "required": [
@@ -16173,6 +16266,10 @@
                     "project_id": {
                         "type": "string",
                         "description": "Move the service to another project. Requires services:manage. Refused when the service's resource is assigned to projects that do not include the target."
+                    },
+                    "size": {
+                        "type": "string",
+                        "description": "With billing pay_per_use or workspace_pool, one of the size codes from GET /api/v1/workspace/pay_per_use/sizes, e.g. hobby-1c-2g. cpu_size and ram_size are refused for such a workload."
                     }
                 },
                 "description": "Update a service"

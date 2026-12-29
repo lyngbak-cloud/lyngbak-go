@@ -293,3 +293,30 @@ func TestAssignProjectResourceRequestKeys(t *testing.T) {
 	requireKeys(t, marshalKeys(t, AssignProjectResourceRequest{ResourceID: "r"}), "resource_id")
 	requireKeys(t, marshalKeys(t, AssignProjectResourceRequest{ResourceID: "r", WithHostingProjects: Ptr(false)}), "resource_id", "with_hosting_projects")
 }
+
+func TestWorkloadPlacementKeys(t *testing.T) {
+	requireKeys(t, marshalKeys(t, CreateAppRequest{Billing: "pay_per_use", RegionCode: "eu", Tier: "pro", Size: "pro-1c-2g"}),
+		"label", "name", "project_id", "builder", "billing", "region_code", "tier", "size")
+	requireKeys(t, marshalKeys(t, CreateServiceRequest{Billing: "workspace_pool", RegionCode: "eu", Tier: "hobby", Size: "hobby-1c-2g"}),
+		"service_type", "project_id", "label", "billing", "region_code", "tier", "size")
+	requireKeys(t, marshalKeys(t, CreateBucketRequest{Billing: "pay_per_use", RegionCode: "eu"}), "label", "billing", "region_code")
+	requireKeys(t, marshalKeys(t, UpdateAppRequest{Size: "hobby-1c-2g"}), "size")
+	requireKeys(t, marshalKeys(t, UpdateServiceRequest{Size: "hobby-1c-2g"}), "size")
+}
+
+func TestWorkloadBillingDecodes(t *testing.T) {
+	raw := `{"uuid": "x", "billing": "pay_per_use", "resource_id": null}`
+	var a App
+	var s Service
+	var b Bucket
+	for _, v := range []any{&a, &s, &b} {
+		if err := json.Unmarshal([]byte(raw), v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, got := range map[string][2]string{"app": {a.Billing, a.ResourceID}, "service": {s.Billing, s.ResourceID}, "bucket": {b.Billing, b.ResourceID}} {
+		if got != [2]string{"pay_per_use", ""} {
+			t.Errorf("%s: billing, resource_id = %q, want pay_per_use and empty", name, got)
+		}
+	}
+}

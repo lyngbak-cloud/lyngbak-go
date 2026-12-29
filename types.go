@@ -62,6 +62,9 @@ type App struct {
 	InternalURL               *string            `json:"internal_url"`
 	PublicURL                 *string            `json:"public_url"`
 	LogStorage                *string            `json:"log_storage"`
+	// Billing is resource, pay_per_use or workspace_pool; ResourceID is
+	// empty unless it is resource.
+	Billing string `json:"billing"`
 }
 
 type AppHealthChecks struct {
@@ -367,6 +370,9 @@ type Bucket struct {
 	Miget      Resource `json:"miget"`
 	ResourceID string   `json:"resource_id"`
 	ProjectID  *string  `json:"project_id"`
+	// Billing is resource, pay_per_use or workspace_pool; ResourceID is
+	// empty unless it is resource.
+	Billing string `json:"billing"`
 }
 
 // BucketObjectList is a page of bucket objects.
@@ -442,6 +448,9 @@ type Service struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	// ConnectionDetails is declared as a free-form object in the spec.
 	ConnectionDetails map[string]any `json:"connection_details"`
+	// Billing is resource, pay_per_use or workspace_pool; ResourceID is
+	// empty unless it is resource.
+	Billing string `json:"billing"`
 
 	RAMSize         float64        `json:"ram_size"`
 	DiskSize        float64        `json:"disk_size"`
@@ -596,7 +605,9 @@ type CreateAppRequest struct {
 	Label         string `json:"label"`
 	Name          string `json:"name"`
 	ProjectID     string `json:"project_id"`
-	ResourceID    string `json:"resource_id"`
+	// ResourceID is required unless Billing is pay_per_use or
+	// workspace_pool.
+	ResourceID string `json:"resource_id,omitempty"`
 	// Builder is one of auto, dockerfile, custom.
 	Builder string   `json:"builder"`
 	RAMSize *float64 `json:"ram_size,omitempty"` // MiB
@@ -606,6 +617,14 @@ type CreateAppRequest struct {
 	DeploymentMethod string               `json:"deployment_method,omitempty"`
 	DeploymentConfig *AppDeploymentConfig `json:"deployment_config,omitempty"`
 	AppVars          []AppVarAttribute    `json:"app_vars_attributes,omitempty"`
+	// Billing is resource (the default), pay_per_use or workspace_pool.
+	Billing string `json:"billing,omitempty"`
+	// RegionCode, Tier and Size apply when Billing is pay_per_use or
+	// workspace_pool. Tier is hobby or pro; Size is a code from
+	// GET /api/v1/workspace/pay_per_use/sizes and replaces RAMSize and CPUSize.
+	RegionCode string `json:"region_code,omitempty"`
+	Tier       string `json:"tier,omitempty"`
+	Size       string `json:"size,omitempty"`
 }
 
 // UpdateAppRequest is the body for AppsService.Update.
@@ -620,6 +639,8 @@ type UpdateAppRequest struct {
 	Maintenance      *bool    `json:"maintenance,omitempty"`
 	RAMSize          *float64 `json:"ram_size,omitempty"` // MiB
 	CPUSize          *float64 `json:"cpu_size,omitempty"` // cores
+	// Size is a size code, for a workload on pay_per_use or workspace_pool.
+	Size string `json:"size,omitempty"`
 }
 
 // UpdateAppSecurityRequest is the body for AppsService.UpdateSecurity.
@@ -924,6 +945,10 @@ type CreateBucketRequest struct {
 	Visibility string   `json:"visibility,omitempty"`
 	DiskSize   *float64 `json:"disk_size,omitempty"` // GiB
 	ProjectID  string   `json:"project_id,omitempty"`
+	// Billing is resource (the default), pay_per_use or workspace_pool;
+	// RegionCode applies to the last two.
+	Billing    string `json:"billing,omitempty"`
+	RegionCode string `json:"region_code,omitempty"`
 }
 
 // UpdateBucketRequest is the body for BucketsService.Update.
@@ -1080,6 +1105,14 @@ type CreateServiceRequest struct {
 	MountPoint string `json:"mount_point,omitempty"`
 	// StorageAccess is RWO or RWX (shared_storage).
 	StorageAccess string `json:"storage_access,omitempty"`
+	// Billing is resource (the default), pay_per_use or workspace_pool.
+	Billing string `json:"billing,omitempty"`
+	// RegionCode, Tier and Size apply when Billing is pay_per_use or
+	// workspace_pool. Tier is hobby or pro; Size is a code from
+	// GET /api/v1/workspace/pay_per_use/sizes and replaces RAMSize and CPUSize.
+	RegionCode string `json:"region_code,omitempty"`
+	Tier       string `json:"tier,omitempty"`
+	Size       string `json:"size,omitempty"`
 }
 
 // UpdateServiceRequest is the body for ServicesService.Update.
@@ -1099,6 +1132,8 @@ type UpdateServiceRequest struct {
 	ScheduledBackup string `json:"scheduled_backup,omitempty"`
 	// Instances is 1 for standalone, or 3/5/7 for an HA cluster (postgres).
 	Instances *int64 `json:"instances,omitempty"`
+	// Size is a size code, for a workload on pay_per_use or workspace_pool.
+	Size string `json:"size,omitempty"`
 }
 
 // MountAppRequest is the body for ServicesService.MountApp.
